@@ -18,76 +18,42 @@ import os
 import random
 
 from questions import QUESTIONS
+import storage
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "rpl-portal-secret-key-2027-change-in-prod")
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-
-def _resolve_data_file(filename: str) -> str:
-    local_path = os.path.join(BASE_DIR, filename)
-    tmp_path = f"/tmp/rpl_{filename}"
-    try:
-        if os.path.exists(local_path):
-            with open(local_path, "a", encoding="utf-8"):
-                pass
-            return local_path
-        with open(local_path, "w", encoding="utf-8") as f:
-            f.write("{}")
-        return local_path
-    except OSError:
-        return tmp_path
-
-
-def _load_json(filename: str, default):
-    path = _resolve_data_file(filename)
-    if not os.path.exists(path):
-        return default
-    try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, type(default)) else default
-    except (OSError, json.JSONDecodeError):
-        return default
-
-
-def _save_json(filename: str, data) -> None:
-    path = _resolve_data_file(filename)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "4dn4nf4hr3zy")
 
 
 def load_users() -> dict:
-    return _load_json("users.json", {})
+    return storage.get_all_users()
 
 
 def save_users(users: dict) -> None:
-    _save_json("users.json", users)
+    for u in users.values():
+        storage.upsert_user(u)
 
 
 def load_results() -> list:
-    return _load_json("results.json", [])
+    return storage.get_all_results()
 
 
 def save_results(results: list) -> None:
-    _save_json("results.json", results)
+    if len(results) == 0:
+        storage.clear_results()
+    else:
+        storage.add_result(results[-1])
 
 
 def load_exam_settings() -> dict:
-    settings = _load_json("exam_settings.json", {})
-    # Default semua paket aktif jika belum diatur
-    for slug in EXAM_DEFS:
-        if slug not in settings:
-            settings[slug] = True
-    return settings
+    return storage.get_exam_settings(EXAM_DEFS.keys())
 
 
 def save_exam_settings(settings: dict) -> None:
-    _save_json("exam_settings.json", settings)
+    for slug, is_open in settings.items():
+        storage.set_exam_setting(slug, is_open)
 
 
 COURSE_INFO = {
@@ -751,10 +717,7 @@ def admin_delete_user(nim: str):
     if not is_admin_logged_in():
         return redirect(url_for("admin_login"))
 
-    users = load_users()
-    if nim in users:
-        del users[nim]
-        save_users(users)
+    if storage.delete_user(nim):
         return redirect(url_for("admin_users", msg=f"User {nim} berhasil dihapus."))
     return redirect(url_for("admin_users", err=f"User {nim} tidak ditemukan."))
 
