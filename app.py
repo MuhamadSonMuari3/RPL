@@ -781,32 +781,23 @@ def admin_clear_results():
 
 @app.route("/api/health")
 def health():
-    sb_status = "disabled"
-    sb_error = None
-    key_prefix = None
-    if storage.is_supabase_enabled():
-        k = storage.SUPABASE_KEY
-        key_prefix = f"{k[:12]}... (len={len(k)})"
+    db_status = "disabled"
+    db_error = None
+    if storage.is_turso_enabled():
         try:
-            storage._sb_request("GET", "users?select=nim&limit=1")
-            sb_status = "connected"
+            storage.ensure_schema()
+            storage._turso_execute("SELECT 1")
+            db_status = "connected"
         except Exception as e:
-            detail = ""
-            if hasattr(e, "read"):
-                try:
-                    detail = e.read().decode("utf-8", errors="ignore")[:300]
-                except Exception:
-                    pass
-            sb_status = "error"
-            sb_error = f"{e} | {detail}" if detail else str(e)
+            db_status = "error"
+            db_error = str(e)
     return jsonify(
         {
             "status": "ok",
             "app": "Portal Evaluasi & Ujian RPL",
-            "supabase_enabled": storage.is_supabase_enabled(),
-            "supabase_status": sb_status,
-            "supabase_key_prefix": key_prefix,
-            "supabase_error": sb_error,
+            "turso_enabled": storage.is_turso_enabled(),
+            "turso_status": db_status,
+            "turso_error": db_error,
             "total_bank_questions": len(QUESTIONS),
             "exams": {slug: len(get_exam_questions(slug)) for slug in EXAM_DEFS},
         }
