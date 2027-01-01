@@ -781,10 +781,22 @@ def admin_clear_results():
 
 @app.route("/api/health")
 def health():
+    sb_status = "disabled"
+    sb_error = None
+    if storage.is_supabase_enabled():
+        try:
+            storage._sb_request("GET", "users?select=nim&limit=1")
+            sb_status = "connected"
+        except Exception as e:
+            sb_status = "error"
+            sb_error = str(e)
     return jsonify(
         {
             "status": "ok",
             "app": "Portal Evaluasi & Ujian RPL",
+            "supabase_enabled": storage.is_supabase_enabled(),
+            "supabase_status": sb_status,
+            "supabase_error": sb_error,
             "total_bank_questions": len(QUESTIONS),
             "exams": {slug: len(get_exam_questions(slug)) for slug in EXAM_DEFS},
         }
