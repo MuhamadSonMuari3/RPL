@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Hasil Ujian - {{ exam.course }}{% endblock %}
+
+{% block topbar_right %}
+<div class="topbar-meta">
+  <span class="pill">Mode Admin</span>
+  <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout Admin</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="card admin-section">
+  <div class="section-head">
+    <div>
+      <h2>Semua Hasil Ujian ({{ results|length }})</h2>
+      <p class="muted">Pantau skor, grade, dan status kelulusan seluruh peserta.</p>
+    </div>
+    <div class="admin-actions">
+      <a href="{{ url_for('admin_export_csv') }}" class="btn btn-primary btn-sm">Export CSV</a>
+      <form action="{{ url_for('admin_clear_results') }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus semua data hasil ujian?');">
+        <button type="submit" class="btn btn-secondary btn-sm">Hapus Semua</button>
+      </form>
+    </div>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin_results') }}" class="filter-bar">
+    <input
+      type="text"
+      name="q"
+      placeholder="Cari nama, NIM, atau kelas..."
+      value="{{ search_q }}"
+    >
+    <select name="paket">
+      <option value="">Semua Paket</option>
+      {% for item in exam_list %}
+        <option value="{{ item.slug }}" {% if filter_slug == item.slug %}selected{% endif %}>
+          {{ item.badge }}
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Nama</th>
+          <th>NIM</th>
+          <th>Kelas</th>
+          <th>Paket</th>
+          <th>B / S / K</th>
+          <th>Skor</th>
+          <th>Grade</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+          <tr>
+            <td>{{ r.submitted_at }}</td>
+            <td><strong>{{ r.nama }}</strong></td>
+            <td>{{ r.nim }}</td>
+            <td>{{ r.kelas }}</td>
+            <td><span class="pill">{{ r.exam_badge }}</span></td>
+            <td>{{ r.correct }} / {{ r.wrong }} / {{ r.unanswered }}</td>
+            <td><strong>{{ r.score }}</strong></td>
+            <td>{{ r.grade }}</td>
+            <td>
+              {% if r.passed %}
+                <span class="badge badge-correct">LULUS</span>
+              {% else %}
+                <span class="badge badge-wrong">TIDAK LULUS</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" style="text-align:center; color:#6b7280; padding:24px;">
+              Belum ada hasil ujian yang masuk.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

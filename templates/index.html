@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Portal Ujian &amp; Tugas - {{ exam.course }}{% endblock %}
+
+{% block topbar_right %}
+<div class="topbar-meta">
+  <div class="student-chip">
+    <strong>{{ student.nama }}</strong>
+    <span>{{ student.nim }} &bull; {{ student.kelas }}</span>
+  </div>
+  <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="welcome-grid">
+  <section class="card hero-card">
+    <span class="pill">Satu Portal Terpadu</span>
+    <h1>{{ exam.course }}</h1>
+    <p class="muted">
+      Pilih paket evaluasi sesuai materi perkuliahan. <strong>Urutan soal diacak otomatis</strong>
+      secara unik untuk akun Anda (NIM {{ student.nim }}).
+    </p>
+
+    {% if error %}
+      <div class="alert alert-error" style="margin-bottom:14px;">{{ error }}</div>
+    {% endif %}
+
+    <div class="paket-grid" id="paketGrid">
+      {% for item in exam_list %}
+        <button
+          type="button"
+          class="paket-card {% if item.slug == selected_slug %}active{% endif %} {% if not item.is_open %}closed{% endif %}"
+          data-slug="{{ item.slug }}"
+        >
+          <div class="paket-top">
+            <span class="pill">{{ item.badge }}</span>
+            {% if item.is_open %}
+              <span class="paket-meta">{{ item.total_questions }} soal &bull; {{ item.duration_minutes }} mnt</span>
+            {% else %}
+              <span class="badge badge-wrong">Ditutup</span>
+            {% endif %}
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.subtitle }}</p>
+        </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card form-card">
+    <h2>Mulai Evaluasi</h2>
+    <div class="user-banner">
+      <div><strong>{{ student.nama }}</strong></div>
+      <div class="muted" style="margin-top:2px; font-size:0.86rem;">NIM: {{ student.nim }} &bull; Kelas: {{ student.kelas }}</div>
+    </div>
+
+    <form action="{{ url_for('start_exam') }}" method="POST" class="form-stack" id="startForm">
+      <div class="form-group">
+        <label for="exam_slug">Paket Evaluasi Dipilih</label>
+        <select id="exam_slug" name="exam_slug">
+          {% for item in exam_list %}
+            <option value="{{ item.slug }}" {% if item.slug == selected_slug %}selected{% endif %}>
+              {{ item.badge }} — {{ item.total_questions }} soal ({{ item.duration_minutes }} menit)
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="startBtn">
+        Mulai Sekarang
+      </button>
+      <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-block">Ganti Akun / Logout</a>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="margin-top: 20px;">
+  <div class="section-head">
+    <div>
+      <h2>Riwayat Skor Akhir Anda</h2>
+      <p class="muted">Rekap nilai akhir dari setiap sesi Tugas, UTS, dan UAS yang telah selesai Anda kerjakan.</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Waktu Selesai</th>
+          <th>Paket</th>
+          <th>Benar / Salah / Kosong</th>
+          <th>Skor Akhir</th>
+          <th>Grade</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in my_results %}
+          <tr>
+            <td>{{ r.submitted_at }}</td>
+            <td><span class="pill">{{ r.exam_badge }}</span></td>
+            <td>{{ r.correct }} / {{ r.wrong }} / {{ r.unanswered }}</td>
+            <td><strong>{{ r.score }}</strong></td>
+            <td>{{ r.grade }}</td>
+            <td>
+              {% if r.passed %}
+                <span class="badge badge-correct">LULUS</span>
+              {% else %}
+                <span class="badge badge-wrong">TIDAK LULUS</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center; color:#6b7280; padding:18px;">
+              Belum ada sesi ujian yang selesai. Skor akhir akan muncul otomatis setelah Anda mengumpulkan ujian.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const selectEl = document.getElementById("exam_slug");
+  const cards = document.querySelectorAll(".paket-card");
+  const nim = {{ student.nim | tojson }};
+
+  function syncSelection(slug) {
+    selectEl.value = slug;
+    cards.forEach((c) => c.classList.toggle("active", c.dataset.slug === slug));
+  }
+
+  cards.forEach((card) => {
+    card.addEventListener("click", () => syncSelection(card.dataset.slug));
+  });
+
+  selectEl.addEventListener("change", () => syncSelection(selectEl.value));
+
+  document.getElementById("startForm").addEventListener("submit", () => {
+    const slug = selectEl.value;
+    localStorage.removeItem(`rpl_answers_${slug}`);
+    localStorage.removeItem(`rpl_flags_${slug}`);
+    localStorage.removeItem(`rpl_end_time_${slug}`);
+  });
+</script>
+{% endblock %}

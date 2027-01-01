@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Login Peserta - {{ exam.course }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <section class="card auth-card">
+    <span class="pill">Portal Tugas, UTS &amp; UAS</span>
+    <h1>Login Peserta</h1>
+    <p class="muted">Masuk menggunakan NIM dan password akun Anda. Soal akan diacak otomatis untuk setiap akun.</p>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form action="{{ url_for('login') }}" method="POST" class="form-stack">
+      <div class="form-group">
+        <label for="nim">NIM</label>
+        <input
+          type="text"
+          id="nim"
+          name="nim"
+          placeholder="Masukkan NIM Anda"
+          value="{{ nim if nim else '' }}"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Masukkan password"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+    </form>
+
+    <p class="auth-switch">
+      Belum punya akun? <a href="{{ url_for('register') }}">Daftar akun di sini</a><br>
+      <a href="{{ url_for('admin_login') }}" style="display:inline-block; margin-top:8px; font-size:0.84rem; color:#6b7280;">Login sebagai Admin &rarr;</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

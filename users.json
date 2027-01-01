@@ -1,0 +1,18 @@
+{
+  "icon": {
+    "nama": "Muhamad Son Muarie",
+    "nim": "icon",
+    "kelas": "Dosen",
+    "role": "dosen",
+    "password_hash": "scrypt:32768:8:1$tNccXCw8TizSZyjf$d56b77eed4c8872dbf3f6718bdd3e9a46ee67d6d24eaac575b5154b9c10228b6178e0619749d0d567301ea2976fda99a1c28bbbf6a350afe15c37a07148814f2",
+    "created_at": "01 January 2027, 07:56 WIB"
+  },
+  "2583000131": {
+    "nama": "Arif",
+    "nim": "2583000131",
+    "kelas": "2583A",
+    "role": "mahasiswa",
+    "password_hash": "scrypt:32768:8:1$QCe41akJDHXGLGhv$b3e6986853643b2101633b0fdd18de7814682e9d4a4fa92186336c7d97c4e6d0b40274905491055f3e4651624e5155e3127ab1d2bdc69e5368c0769d48580984",
+    "created_at": "01 January 2027, 07:58 WIB"
+  }
+}

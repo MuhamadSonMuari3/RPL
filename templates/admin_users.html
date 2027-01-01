@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Manajemen User &amp; Role - {{ exam.course }}{% endblock %}
+
+{% block topbar_right %}
+<div class="topbar-meta">
+  <span class="pill">Mode Admin</span>
+  <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout Admin</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<section class="card admin-section">
+  <div class="section-head">
+    <div>
+      <h2>Manajemen User &amp; Role ({{ users_list|length }})</h2>
+      <p class="muted">Tambah, ubah data, atur role (mahasiswa/dosen/admin), reset password, atau hapus akun.</p>
+    </div>
+  </div>
+
+  {% if msg %}
+    <div class="alert" style="background:#f0fdf4; border:1px solid #bbf7d0; color:#15803d; margin-bottom:14px;">{{ msg }}</div>
+  {% endif %}
+  {% if err %}
+    <div class="alert alert-error" style="margin-bottom:14px;">{{ err }}</div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('admin_create_user') }}" class="filter-bar" style="margin-bottom:18px;">
+    <input type="text" name="nim" placeholder="NIM / Username" required style="min-width:130px;">
+    <input type="text" name="nama" placeholder="Nama Lengkap" required style="min-width:160px;">
+    <input type="text" name="kelas" placeholder="Kelas" required style="min-width:100px;">
+    <select name="role">
+      {% for role in roles %}
+        <option value="{{ role }}">{{ role|capitalize }}</option>
+      {% endfor %}
+    </select>
+    <input type="password" name="password" placeholder="Password (min 4)" required style="min-width:130px;">
+    <button type="submit" class="btn btn-primary btn-sm">+ Tambah User</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>NIM / ID</th>
+          <th>Nama</th>
+          <th>Kelas</th>
+          <th>Role</th>
+          <th>Password Baru</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users_list %}
+          <tr>
+            <form method="POST" action="{{ url_for('admin_update_user', nim=u.nim) }}">
+              <td><strong>{{ u.nim }}</strong></td>
+              <td><input type="text" name="nama" value="{{ u.nama }}" required style="padding:5px 8px; border:1px solid #d1d5db; border-radius:6px; width:150px;"></td>
+              <td><input type="text" name="kelas" value="{{ u.kelas }}" required style="padding:5px 8px; border:1px solid #d1d5db; border-radius:6px; width:90px;"></td>
+              <td>
+                <select name="role" style="padding:5px 8px; border:1px solid #d1d5db; border-radius:6px;">
+                  {% for role in roles %}
+                    <option value="{{ role }}" {% if u.role == role %}selected{% endif %}>{{ role|capitalize }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td><input type="password" name="password" placeholder="Opsional" style="padding:5px 8px; border:1px solid #d1d5db; border-radius:6px; width:110px;"></td>
+              <td style="display:flex; gap:6px;">
+                <button type="submit" class="btn btn-success btn-sm">Simpan</button>
+            </form>
+                <form method="POST" action="{{ url_for('admin_delete_user', nim=u.nim) }}" onsubmit="return confirm('Hapus user {{ u.nim }}?');">
+                  <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                </form>
+              </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="6" style="text-align:center; color:#6b7280; padding:20px;">
+              Belum ada akun terdaftar.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

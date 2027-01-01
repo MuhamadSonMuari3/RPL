@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }} - {{ exam.course }}{% endblock %}
+
+{% block topbar_right %}
+<div class="topbar-meta">
+  <div class="student-chip">
+    <strong>{{ student.nama }}</strong>
+    <span>{{ student.nim }} &bull; {{ student.kelas }}</span>
+  </div>
+  <div class="timer-badge" id="timerBadge">
+    <span class="timer-label">Sisa Waktu</span>
+    <span class="timer-value" id="timerDisplay">{{ "%02d:00"|format(exam.duration_minutes) }}</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="exam-layout">
+  <section class="card question-panel">
+    <div class="question-header">
+      <div>
+        <span class="pill" id="topicBadge">Topik</span>
+        <span class="q-counter"><strong>{{ exam.badge }}</strong> &bull; Soal <strong id="currentNum">1</strong> dari {{ exam.total_questions }}</span>
+      </div>
+      <div class="progress-text" id="progressText">0 / {{ exam.total_questions }} terjawab</div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+    </div>
+
+    <div id="questionContainer" class="question-body"></div>
+
+    <div class="question-actions">
+      <button type="button" class="btn btn-secondary" id="prevBtn">&larr; Sebelumnya</button>
+      <button type="button" class="btn btn-flag" id="flagBtn">Ragu-ragu</button>
+      <button type="button" class="btn btn-primary" id="nextBtn">Selanjutnya &rarr;</button>
+    </div>
+  </section>
+
+  <aside class="card nav-panel">
+    <h3>Navigasi Soal ({{ exam.badge }})</h3>
+    <div class="legend">
+      <span><i class="dot dot-answered"></i> Terjawab</span>
+      <span><i class="dot dot-flagged"></i> Ragu</span>
+      <span><i class="dot dot-empty"></i> Belum</span>
+    </div>
+
+    <div class="nav-grid" id="navGrid"></div>
+
+    <form id="submitForm" action="{{ url_for('submit_exam', slug=exam.slug) }}" method="POST" class="submit-box">
+      <input type="hidden" name="answers_json" id="answersJson">
+      <button type="button" class="btn btn-success btn-block" id="openConfirmBtn">
+        Kumpulkan {{ exam.badge }}
+      </button>
+    </form>
+  </aside>
+</div>
+
+<div class="modal-backdrop" id="confirmModal" hidden>
+  <div class="modal-card">
+    <h3>Konfirmasi Pengumpulan</h3>
+    <p id="confirmSummary">Apakah Anda yakin ingin mengumpulkan jawaban?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-secondary" id="cancelSubmitBtn">Periksa Lagi</button>
+      <button type="button" class="btn btn-success" id="confirmSubmitBtn">Ya, Kumpulkan</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="cheatModal" hidden>
+  <div class="modal-card" style="border-top: 5px solid #dc2626;">
+    <h3 style="color:#dc2626;">Peringatan Pelanggaran!</h3>
+    <p id="cheatMessage">Anda terdeteksi meninggalkan halaman ujian (pindah tab / jendela / aplikasi lain).</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="resumeExamBtn">Kembali ke Ujian (Layar Penuh)</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const QUESTIONS = {{ questions | tojson }};
+  const DURATION_MINUTES = {{ exam.duration_minutes }};
+  const EXAM_SLUG = {{ exam.slug | tojson }};
+  const STORAGE_ANSWERS = `rpl_answers_${EXAM_SLUG}`;
+  const STORAGE_FLAGS = `rpl_flags_${EXAM_SLUG}`;
+  const STORAGE_END = `rpl_end_time_${EXAM_SLUG}`;
+
+  let currentIndex = 0;
+  let answers = {};
+  let flags = {};
+
+  try {
+    answers = JSON.parse(localStorage.getItem(STORAGE_ANSWERS) || "{}");
+    flags = JSON.parse(localStorage.getItem(STORAGE_FLAGS) || "{}");
+  } catch (e) {
+    answers = {};
+    flags = {};
+  }
+
+  let endTime = parseInt(localStorage.getItem(STORAGE_END) || "0", 10);
+  if (!endTime || endTime < Date.now()) {
+    endTime = Date.now() + DURATION_MINUTES * 60 * 1000;
+    localStorage.setItem(STORAGE_END, String(endTime));
+  }
+
+  const topicBadge = document.getElementById("topicBadge");
+  const currentNum = document.getElementById("currentNum");
+  const progressText = document.getElementById("progressText");
+  const progressFill = document.getElementById("progressFill");
+  const questionContainer = document.getElementById("questionContainer");
+  const navGrid = document.getElementById("navGrid");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const flagBtn = document.getElementById("flagBtn");
+  const timerDisplay = document.getElementById("timerDisplay");
+  const timerBadge = document.getElementById("timerBadge");
+  const answersJson = document.getElementById("answersJson");
+  const submitForm = document.getElementById("submitForm");
+  const confirmModal = document.getElementById("confirmModal");
+  const confirmSummary = document.getElementById("confirmSummary");
+
+  function saveState() {
+    localStorage.setItem(STORAGE_ANSWERS, JSON.stringify(answers));
+    localStorage.setItem(STORAGE_FLAGS, JSON.stringify(flags));
+  }
+
+  function updateProgress() {
+    const answeredCount = Object.values(answers).filter(Boolean).length;
+    const total = QUESTIONS.length;
+    progressText.textContent = `${answeredCount} / ${total} terjawab`;
+    progressFill.style.width = `${(answeredCount / total) * 100}%`;
+  }
+
+  function renderNav() {
+    navGrid.innerHTML = "";
+    QUESTIONS.forEach((q, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nav-btn";
+      btn.textContent = q.id;
+      if (idx === currentIndex) btn.classList.add("active");
+      if (flags[q.id]) btn.classList.add("flagged");
+      else if (answers[q.id]) btn.classList.add("answered");
+      btn.addEventListener("click", () => {
+        currentIndex = idx;
+        renderQuestion();
+      });
+      navGrid.appendChild(btn);
+    });
+  }
+
+  function renderQuestion() {
+    const q = QUESTIONS[currentIndex];
+    topicBadge.textContent = q.topic;
+    currentNum.textContent = currentIndex + 1;
+
+    const optionsHtml = Object.entries(q.options)
+      .map(([key, text]) => {
+        const selected = answers[q.id] === key;
+        return `
+          <label class="option-card ${selected ? "selected" : ""}">
+            <input type="radio" name="q_${q.id}" value="${key}" ${selected ? "checked" : ""}>
+            <span class="option-key">${key}</span>
+            <span class="option-text">${text}</span>
+          </label>
+        `;
+      })
+      .join("");
+
+    questionContainer.innerHTML = `
+      <h2 class="question-text">${q.id}. ${q.question}</h2>
+      <div class="options-list">${optionsHtml}</div>
+    `;
+
+    questionContainer.querySelectorAll('input[type="radio"]').forEach((input) => {
+      input.addEventListener("change", (e) => {
+        answers[q.id] = e.target.value;
+        saveState();
+        renderQuestion();
+      });
+    });
+
+    prevBtn.disabled = currentIndex === 0;
+    nextBtn.disabled = currentIndex === QUESTIONS.length - 1;
+    flagBtn.classList.toggle("active", Boolean(flags[q.id]));
+    flagBtn.textContent = flags[q.id] ? "Hapus Ragu" : "Ragu-ragu";
+
+    updateProgress();
+    renderNav();
+  }
+
+  prevBtn.addEventListener("click", () => {
+    if (currentIndex > 0) {
+      currentIndex--;
+      renderQuestion();
+    }
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (currentIndex < QUESTIONS.length - 1) {
+      currentIndex++;
+      renderQuestion();
+    }
+  });
+
+  flagBtn.addEventListener("click", () => {
+    const q = QUESTIONS[currentIndex];
+    flags[q.id] = !flags[q.id];
+    saveState();
+    renderQuestion();
+  });
+
+  function submitExamNow() {
+    answersJson.value = JSON.stringify(answers);
+    localStorage.removeItem(STORAGE_ANSWERS);
+    localStorage.removeItem(STORAGE_FLAGS);
+    localStorage.removeItem(STORAGE_END);
+    submitForm.submit();
+  }
+
+  document.getElementById("openConfirmBtn").addEventListener("click", () => {
+    const answeredCount = Object.values(answers).filter(Boolean).length;
+    const remaining = QUESTIONS.length - answeredCount;
+    confirmSummary.innerHTML =
+      remaining > 0
+        ? `Anda telah menjawab <strong>${answeredCount}</strong> dari <strong>${QUESTIONS.length}</strong> soal. Masih ada <strong>${remaining}</strong> soal yang belum dijawab. Yakin ingin mengumpulkan?`
+        : `Semua <strong>${QUESTIONS.length}</strong> soal telah terjawab. Yakin ingin mengumpulkan sekarang?`;
+    confirmModal.hidden = false;
+  });
+
+  document.getElementById("cancelSubmitBtn").addEventListener("click", () => {
+    confirmModal.hidden = true;
+  });
+
+  document.getElementById("confirmSubmitBtn").addEventListener("click", submitExamNow);
+
+  function tickTimer() {
+    const diff = Math.max(0, endTime - Date.now());
+    const totalSeconds = Math.floor(diff / 1000);
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    timerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+    if (totalSeconds <= 300) {
+      timerBadge.classList.add("danger");
+    }
+
+    if (diff <= 0) {
+      clearInterval(timerInterval);
+      submitExamNow();
+    }
+  }
+
+  const timerInterval = setInterval(tickTimer, 1000);
+  tickTimer();
+  renderQuestion();
+
+  // ---- Anti-Cheat / Exam Lock (Browser-level) ----
+  const MAX_VIOLATIONS = 3;
+  const STORAGE_VIOL = `rpl_violations_${EXAM_SLUG}`;
+  let violations = parseInt(localStorage.getItem(STORAGE_VIOL) || "0", 10);
+  let isSubmitting = false;
+  let lastViolationAt = 0;
+
+  const cheatModal = document.getElementById("cheatModal");
+  const cheatMessage = document.getElementById("cheatMessage");
+  const resumeExamBtn = document.getElementById("resumeExamBtn");
+
+  function enterFullscreen() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  }
+
+  // Masuk layar penuh saat interaksi pertama
+  document.addEventListener("click", enterFullscreen, { once: true });
+
+  function recordViolation(reason) {
+    if (isSubmitting) return;
+    const now = Date.now();
+    // Hindari double-count saat blur + visibilitychange terpicu bersamaan
+    if (now - lastViolationAt < 1200) return;
+    lastViolationAt = now;
+
+    violations += 1;
+    localStorage.setItem(STORAGE_VIOL, String(violations));
+
+    if (violations >= MAX_VIOLATIONS) {
+      isSubmitting = true;
+      localStorage.removeItem(STORAGE_VIOL);
+      alert(`Anda telah melakukan ${MAX_VIOLATIONS} pelanggaran (${reason}). Ujian dikumpulkan otomatis!`);
+      submitExamNow();
+      return;
+    }
+
+    cheatMessage.innerHTML =
+      `Terdeteksi <strong>${reason}</strong>.<br>` +
+      `Pelanggaran: <strong>${violations} / ${MAX_VIOLATIONS}</strong>.<br>` +
+      `Jika mencapai ${MAX_VIOLATIONS} kali, ujian akan dikumpulkan otomatis!`;
+    cheatModal.hidden = false;
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) recordViolation("berpindah tab atau meminimalkan browser");
+  });
+
+  window.addEventListener("blur", () => {
+    recordViolation("berpindah jendela atau membuka aplikasi lain");
+  });
+
+  resumeExamBtn.addEventListener("click", () => {
+    cheatModal.hidden = true;
+    enterFullscreen();
+  });
+
+  // Blokir klik kanan, copy, cut, paste
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+  ["copy", "cut", "paste"].forEach((evt) => {
+    document.addEventListener(evt, (e) => e.preventDefault());
+  });
+
+  // Blokir shortcut tab/window/devtools
+  document.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (
+      e.key === "F12" ||
+      (e.ctrlKey && ["t", "n", "w", "c", "v", "x", "u"].includes(k)) ||
+      (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(k))
+    ) {
+      e.preventDefault();
+    }
+  });
+
+  // Bersihkan counter pelanggaran saat submit normal
+  const origSubmit = submitExamNow;
+  submitExamNow = function () {
+    isSubmitting = true;
+    localStorage.removeItem(STORAGE_VIOL);
+    origSubmit();
+  };
+</script>
+{% endblock %}

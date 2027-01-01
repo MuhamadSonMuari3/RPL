@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Hasil Ujian - {{ exam.course }}{% endblock %}
+
+{% block content %}
+<div class="card result-hero">
+  <div class="result-header">
+    <div>
+      <span class="pill">{{ exam.title }} &mdash; Selesai</span>
+      <h1>Hasil Ujian Anda</h1>
+      <p class="muted">
+        <strong>{{ student.nama }}</strong> ({{ student.nim }}) &bull; Kelas {{ student.kelas }}<br>
+        Dikumpulkan pada {{ result.submitted_at }}
+      </p>
+    </div>
+    <div class="score-circle {{ 'pass' if result.passed else 'fail' }}">
+      <div class="score-num">{{ result.score }}</div>
+      <div class="score-grade">Grade {{ result.grade }}</div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-box">
+      <span class="stat-label">Status</span>
+      <span class="stat-value {{ 'text-success' if result.passed else 'text-danger' }}">
+        {{ 'LULUS' if result.passed else 'TIDAK LULUS' }}
+      </span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Jawaban Benar</span>
+      <span class="stat-value text-success">{{ result.correct }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Jawaban Salah</span>
+      <span class="stat-value text-danger">{{ result.wrong }}</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Tidak Dijawab</span>
+      <span class="stat-value">{{ result.unanswered }}</span>
+    </div>
+  </div>
+
+  <div class="result-actions no-print">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Kembali ke Beranda</a>
+  </div>
+</div>
+
+<section class="review-section">
+  <h2>Pembahasan Soal ({{ result.total }} Soal)</h2>
+  {% for item in result.details %}
+    <article class="card review-card status-{{ item.status }}">
+      <div class="review-top">
+        <span class="pill">{{ item.topic }}</span>
+        {% if item.status == 'correct' %}
+          <span class="badge badge-correct">Benar</span>
+        {% elif item.status == 'wrong' %}
+          <span class="badge badge-wrong">Salah</span>
+        {% else %}
+          <span class="badge badge-empty">Tidak Dijawab</span>
+        {% endif %}
+      </div>
+      <h3>{{ item.id }}. {{ item.question }}</h3>
+      <div class="review-answers">
+        <div>
+          <strong>Jawaban Anda:</strong>
+          {% if item.user_answer %}
+            {{ item.user_answer }}. {{ item.options[item.user_answer] }}
+          {% else %}
+            <em>Kosong</em>
+          {% endif %}
+        </div>
+        <div>
+          <strong>Kunci Jawaban:</strong>
+          {{ item.correct_answer }}. {{ item.options[item.correct_answer] }}
+        </div>
+      </div>
+      <div class="explanation-box">
+        <strong>Pembahasan:</strong> {{ item.explanation }}
+      </div>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => {});
+  }
+</script>
+{% endblock %}

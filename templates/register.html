@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Daftar Akun - {{ exam.course }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <section class="card auth-card">
+    <span class="pill">Pendaftaran Peserta</span>
+    <h1>Daftar Akun Baru</h1>
+    <p class="muted">Buat akun mahasiswa untuk mengakses Tugas 1–4, UTS, dan UAS dengan urutan soal acak unik.</p>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form action="{{ url_for('register') }}" method="POST" class="form-stack">
+      <div class="form-group">
+        <label for="nama">Nama Lengkap</label>
+        <input
+          type="text"
+          id="nama"
+          name="nama"
+          placeholder="Contoh: Muhamad Son Muarie"
+          value="{{ form_data.nama if form_data else '' }}"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="nim">NIM</label>
+        <input
+          type="text"
+          id="nim"
+          name="nim"
+          placeholder="Contoh: 2230803135"
+          value="{{ form_data.nim if form_data else '' }}"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="kelas">Kelas</label>
+        <input
+          type="text"
+          id="kelas"
+          name="kelas"
+          placeholder="Contoh: 2283A"
+          value="{{ form_data.kelas if form_data else '' }}"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Minimal 4 karakter"
+          required
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="confirm_password">Konfirmasi Password</label>
+        <input
+          type="password"
+          id="confirm_password"
+          name="confirm_password"
+          placeholder="Ulangi password"
+          required
+        >
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Daftar &amp; Masuk</button>
+    </form>
+
+    <p class="auth-switch">
+      Sudah punya akun? <a href="{{ url_for('login') }}">Login di sini</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

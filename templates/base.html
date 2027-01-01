@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ exam.title }} - {{ exam.course }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% set is_auth_page = request.endpoint in ['login', 'register', 'admin_login'] %}
+  {% set has_sidebar = (session.get('user') or session.get('is_admin')) and not is_auth_page %}
+
+  {% if not is_auth_page %}
+  <header class="topbar">
+    <div class="topbar-inner {% if not has_sidebar %}container{% endif %}">
+      <div class="brand">
+        {% if has_sidebar %}
+          <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle menu">&#9776;</button>
+        {% endif %}
+        <div class="brand-badge">RPL</div>
+        <div>
+          <div class="brand-title">{{ exam.course }}</div>
+          <div class="brand-sub">{{ exam.code }} &bull; {{ exam.semester }}</div>
+        </div>
+      </div>
+      {% block topbar_right %}
+        {% if session.get('is_admin') and request.endpoint == 'admin_dashboard' %}
+          <div class="topbar-meta">
+            <span class="pill">Mode Admin</span>
+            <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout Admin</a>
+          </div>
+        {% elif session.get('user') %}
+          <div class="topbar-meta">
+            <div class="student-chip">
+              <strong>{{ session['user']['nama'] }}</strong>
+              <span>{{ session['user']['nim'] }} &bull; {{ session['user']['kelas'] }}</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+          </div>
+        {% endif %}
+      {% endblock %}
+    </div>
+  </header>
+  {% endif %}
+
+  {% if has_sidebar %}
+    <div class="app-shell">
+      <aside class="sidebar" id="appSidebar">
+        {% if session.get('is_admin') and request.endpoint in ['admin_dashboard', 'admin_users', 'admin_results'] %}
+          <div class="sidebar-label">Menu Admin</div>
+          <nav class="sidebar-nav">
+            <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">Dashboard Admin</a>
+            <a href="{{ url_for('admin_users') }}" class="sidebar-link {% if request.endpoint == 'admin_users' %}active{% endif %}">Manajemen User &amp; Role</a>
+            <a href="{{ url_for('admin_results') }}" class="sidebar-link {% if request.endpoint == 'admin_results' %}active{% endif %}">Hasil Ujian</a>
+            <a href="{{ url_for('admin_export_csv') }}" class="sidebar-link">Export CSV</a>
+          </nav>
+          <div class="sidebar-footer">
+            <a href="{{ url_for('admin_logout') }}" class="sidebar-link sidebar-logout">Logout Admin</a>
+          </div>
+        {% else %}
+          <div class="sidebar-user">
+            <div class="sidebar-avatar">{{ session['user']['nama'][:1]|upper }}</div>
+            <div>
+              <div class="sidebar-user-name">{{ session['user']['nama'] }}</div>
+              <div class="sidebar-user-sub">{{ session['user']['nim'] }} &bull; {{ session['user']['kelas'] }}</div>
+            </div>
+          </div>
+
+          <div class="sidebar-label">Menu Utama</div>
+          <nav class="sidebar-nav">
+            <a href="{{ url_for('index') }}" class="sidebar-link {% if request.endpoint == 'index' %}active{% endif %}">Dashboard</a>
+            <a href="{{ url_for('exam', slug='tugas-1') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'tugas-1' %}active{% endif %}">Tugas 1</a>
+            <a href="{{ url_for('exam', slug='tugas-2') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'tugas-2' %}active{% endif %}">Tugas 2</a>
+            <a href="{{ url_for('exam', slug='tugas-3') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'tugas-3' %}active{% endif %}">Tugas 3</a>
+            <a href="{{ url_for('exam', slug='tugas-4') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'tugas-4' %}active{% endif %}">Tugas 4</a>
+            <a href="{{ url_for('exam', slug='uts') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'uts' %}active{% endif %}">UTS</a>
+            <a href="{{ url_for('exam', slug='uas') }}" class="sidebar-link {% if request.view_args and request.view_args.get('slug') == 'uas' %}active{% endif %}">UAS</a>
+          </nav>
+
+          <div class="sidebar-footer">
+            <a href="{{ url_for('logout') }}" class="sidebar-link sidebar-logout">Logout</a>
+          </div>
+        {% endif %}
+      </aside>
+
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+      <main class="shell-main main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  {% else %}
+    <main class="container main-content">
+      {{ self.content() }}
+    </main>
+  {% endif %}
+
+  {% if not is_auth_page %}
+  <footer class="footer">
+    <div class="container">
+      &copy; 2027 Portal Evaluasi &amp; Ujian &mdash; {{ exam.course }}
+    </div>
+  </footer>
+  {% endif %}
+
+  {% if has_sidebar %}
+  <script>
+    const sidebarToggle = document.getElementById("sidebarToggle");
+    const appSidebar = document.getElementById("appSidebar");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener("click", () => {
+        appSidebar.classList.toggle("open");
+        sidebarBackdrop.classList.toggle("open");
+      });
+    }
+    if (sidebarBackdrop) {
+      sidebarBackdrop.addEventListener("click", () => {
+        appSidebar.classList.remove("open");
+        sidebarBackdrop.classList.remove("open");
+      });
+    }
+  </script>
+  {% endif %}
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

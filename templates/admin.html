@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Panel Admin - {{ exam.course }}{% endblock %}
+
+{% block topbar_right %}
+<div class="topbar-meta">
+  <span class="pill">Mode Admin</span>
+  <a href="{{ url_for('admin_logout') }}" class="btn btn-secondary btn-sm">Logout Admin</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-stats">
+  <div class="card stat-box">
+    <span class="stat-label">Akun Terdaftar</span>
+    <span class="stat-value">{{ stats.total_users }}</span>
+  </div>
+  <div class="card stat-box">
+    <span class="stat-label">Total Pengumpulan</span>
+    <span class="stat-value">{{ stats.total_submissions }}</span>
+  </div>
+  <div class="card stat-box">
+    <span class="stat-label">Rata-rata Skor</span>
+    <span class="stat-value">{{ stats.avg_score }}</span>
+  </div>
+  <div class="card stat-box">
+    <span class="stat-label">Paket Aktif</span>
+    <span class="stat-value">{{ stats.open_exams }} / {{ stats.total_exams }}</span>
+  </div>
+</div>
+
+<section class="card admin-section">
+  <div class="section-head">
+    <div>
+      <h2>Kontrol Paket Ujian</h2>
+      <p class="muted">Buka atau tutup akses mahasiswa untuk setiap tugas, UTS, dan UAS.</p>
+    </div>
+  </div>
+
+  <div class="admin-exam-grid">
+    {% for item in exam_list %}
+      <div class="admin-exam-card">
+        <div class="paket-top">
+          <span class="pill">{{ item.badge }}</span>
+          {% if item.is_open %}
+            <span class="badge badge-correct">Dibuka</span>
+          {% else %}
+            <span class="badge badge-wrong">Ditutup</span>
+          {% endif %}
+        </div>
+        <h3>{{ item.title }}</h3>
+        <div class="paket-meta" style="margin-bottom:12px;">
+          {{ item.total_questions }} soal &bull; {{ item.duration_minutes }} menit
+        </div>
+        <form action="{{ url_for('admin_toggle_exam', slug=item.slug) }}" method="POST">
+          {% if item.is_open %}
+            <button type="submit" class="btn btn-danger btn-block btn-sm">Tutup Akses</button>
+          {% else %}
+            <button type="submit" class="btn btn-success btn-block btn-sm">Buka Akses</button>
+          {% endif %}
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
