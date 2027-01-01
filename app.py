@@ -791,6 +791,7 @@ def health():
         except Exception as e:
             db_status = "error"
             db_error = str(e)
+    turso_env_keys = [k for k in os.environ.keys() if "TURSO" in k.upper()]
     return jsonify(
         {
             "status": "ok",
@@ -798,6 +799,7 @@ def health():
             "turso_enabled": storage.is_turso_enabled(),
             "turso_status": db_status,
             "turso_error": db_error,
+            "turso_env_keys_found": turso_env_keys,
             "total_bank_questions": len(QUESTIONS),
             "exams": {slug: len(get_exam_questions(slug)) for slug in EXAM_DEFS},
         }
