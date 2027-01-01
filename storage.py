@@ -23,9 +23,12 @@ def _sb_request(method: str, path: str, payload=None, extra_headers=None):
     url = f"{SUPABASE_URL}/rest/v1/{path}"
     headers = {
         "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}",
         "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0",
     }
+    # Key lama (JWT) memakai Authorization Bearer; key baru (sb_secret_/sb_publishable_) cukup lewat apikey
+    if SUPABASE_KEY.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {SUPABASE_KEY}"
     if extra_headers:
         headers.update(extra_headers)
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
