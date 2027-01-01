@@ -24,7 +24,7 @@ def _sb_request(method: str, path: str, payload=None, extra_headers=None):
     headers = {
         "apikey": SUPABASE_KEY,
         "Content-Type": "application/json",
-        "User-Agent": "Mozilla/5.0",
+        "User-Agent": "rpl-exam-portal/1.0",
     }
     # Key lama (JWT) memakai Authorization Bearer; key baru (sb_secret_/sb_publishable_) cukup lewat apikey
     if SUPABASE_KEY.startswith("eyJ"):
